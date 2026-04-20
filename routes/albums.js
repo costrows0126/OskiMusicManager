@@ -61,4 +61,64 @@ router.post('/albums', async (req, res) => {
   }
 });
 
+// Maps raw row keys (any case) to canonical field names
+function normalizeRow(row) {
+  const out = {};
+  for (const [key, value] of Object.entries(row)) {
+    const k = key.trim().toLowerCase();
+    if (k === 'artist') out.Artist = value;
+    else if (k === 'album_title') out.Album_Title = value;
+    else if (k === 'year') out.Year = Number(value);
+    else if (k === 'rating') out.Rating = Number(value);
+    else if (k === 'tracks') {
+      out.Tracks = typeof value === 'string'
+        ? value.split('|').map(t => t.trim()).filter(Boolean)
+        : (Array.isArray(value) ? value : []);
+    }
+  }
+  return out;
+}
+
+// Shared bulk-insert logic used by both JSON and CSV import paths
+async function insertRows(rows) {
+  let inserted = 0;
+  let skipped = 0;
+  for (const raw of rows) {
+    const normalized = normalizeRow(raw);
+    const error = validateAlbum(normalized);
+    if (error) { skipped++; continue; }
+    const item = {
+      Album_ID: uuidv4(),
+      Artist: normalized.Artist.trim(),
+      Album_Title: normalized.Album_Title.trim(),
+      Year: Number(normalized.Year),
+      Rating: Number(normalized.Rating),
+      Tracks: Array.isArray(normalized.Tracks) ? normalized.Tracks : []
+    };
+    try {
+      await docClient.send(new PutCommand({ TableName: TABLE, Item: item }));
+      inserted++;
+    } catch (err) {
+      console.error(err);
+      skipped++;
+    }
+  }
+  return { inserted, skipped };
+}
+
+// POST /api/import — JSON array or CSV multipart file
+router.post('/import', upload.single('file'), async (req, res) => {
+  if (req.file) {
+    // CSV path — implemented in Task 7
+    return res.status(400).json({ error: 'CSV import not yet implemented' });
+  }
+
+  if (!Array.isArray(req.body)) {
+    return res.status(400).json({ error: 'JSON body must be an array' });
+  }
+
+  const result = await insertRows(req.body);
+  res.json(result);
+});
+
 module.exports = router;

@@ -237,7 +237,7 @@ function getCheckedAlbums() {
   const checkedIds = new Set(
     [...document.querySelectorAll('.album-check:checked')].map(cb => cb.dataset.id)
   );
-  return filteredAlbums.filter(a => checkedIds.has(a.Album_ID));
+  return filteredAlbums.filter(a => checkedIds.has(String(a.Album_ID)));
 }
 
 function exportSelection() {

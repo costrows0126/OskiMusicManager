@@ -1,5 +1,4 @@
 'use strict';
-let counter = 0;
 module.exports = {
-  v4: () => `test-uuid-${++counter}`
+  v4: () => '550e8400-e29b-41d4-a716-446655440000'
 };

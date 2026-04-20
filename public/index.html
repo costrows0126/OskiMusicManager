@@ -1,2 +1,133 @@
 <!DOCTYPE html>
-<html><body><h1>Oski Music Manager</h1></body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oski Music Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <div class="max-w-5xl mx-auto py-8 px-4">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Oski Music Manager</h1>
+
+    <!-- Tabs -->
+    <div class="flex border-b border-gray-300 mb-6">
+      <button id="tab-input" onclick="switchTab('input')"
+        class="px-6 py-2 text-sm font-medium border-b-2 border-indigo-600 text-indigo-600">
+        Input Album
+      </button>
+      <button id="tab-query" onclick="switchTab('query')"
+        class="px-6 py-2 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+        Query Collection
+      </button>
+    </div>
+
+    <!-- Tab 1: Input Album -->
+    <div id="panel-input">
+      <form id="album-form" class="bg-white rounded-lg shadow p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Artist</label>
+            <input id="f-artist" type="text" required
+              class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Album Title</label>
+            <input id="f-album" type="text" required
+              class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Year</label>
+            <input id="f-year" type="number" min="1000" max="9999" required
+              class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Rating (0–10)</label>
+            <input id="f-rating" type="number" min="0" max="10" step="1" required
+              class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Tracks</label>
+          <div id="tracks-list" class="space-y-2"></div>
+          <button type="button" onclick="addTrack()"
+            class="mt-2 text-sm text-indigo-600 hover:text-indigo-800">+ Add Track</button>
+        </div>
+        <div class="flex items-center gap-4">
+          <button type="submit"
+            class="bg-indigo-600 text-white px-6 py-2 rounded text-sm font-medium hover:bg-indigo-700">
+            Save Album
+          </button>
+          <span id="form-msg" class="text-sm"></span>
+        </div>
+      </form>
+
+      <!-- Import section -->
+      <div class="bg-white rounded-lg shadow p-6 mt-6">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">Import Albums</h2>
+        <div class="flex items-center gap-4 flex-wrap">
+          <input id="import-file" type="file" accept=".csv" class="text-sm text-gray-600" />
+          <button onclick="importCSV()"
+            class="bg-gray-700 text-white px-4 py-2 rounded text-sm hover:bg-gray-800">Import CSV</button>
+          <span id="import-msg" class="text-sm"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Query Collection -->
+    <div id="panel-query" class="hidden">
+      <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <input id="search" type="text" placeholder="Search artist, album, track, year, rating..."
+            oninput="onSearch()"
+            class="flex-1 border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button onclick="loadAlbums()"
+            class="text-sm text-gray-500 hover:text-gray-700 px-3 py-2 border border-gray-300 rounded">↺ Refresh</button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+              <tr>
+                <th class="px-3 py-2">
+                  <input type="checkbox" id="check-all" onchange="toggleCheckAll(this)" />
+                </th>
+                <th class="px-3 py-2 cursor-pointer select-none" onclick="sortBy('Artist')">
+                  Artist <span id="sort-Artist"></span>
+                </th>
+                <th class="px-3 py-2 cursor-pointer select-none" onclick="sortBy('Album_Title')">
+                  Album <span id="sort-Album_Title"></span>
+                </th>
+                <th class="px-3 py-2 cursor-pointer select-none" onclick="sortBy('Year')">
+                  Year <span id="sort-Year"></span>
+                </th>
+                <th class="px-3 py-2 cursor-pointer select-none" onclick="sortBy('Rating')">
+                  Rating <span id="sort-Rating"></span>
+                </th>
+                <th class="px-3 py-2">Tracks</th>
+              </tr>
+            </thead>
+            <tbody id="album-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="pagination" class="flex items-center justify-between mt-4 text-sm text-gray-600"></div>
+
+        <!-- Export bar -->
+        <div class="flex items-center gap-3 mt-4 pt-4 border-t border-gray-200 flex-wrap">
+          <select id="export-format" class="border border-gray-300 rounded px-2 py-1 text-sm">
+            <option value="csv">CSV</option>
+            <option value="json">JSON</option>
+          </select>
+          <button onclick="exportSelection()"
+            class="bg-green-600 text-white px-4 py-2 rounded text-sm hover:bg-green-700">Export Selection</button>
+          <button onclick="exportAll()"
+            class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">Export All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -69,3 +69,20 @@ describe('POST /api/import (JSON)', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('POST /api/import (CSV)', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('parses CSV, inserts valid rows, and skips invalid rows', async () => {
+    docClient.send.mockResolvedValue({});
+
+    const res = await request(app)
+      .post('/api/import')
+      .attach('file', path.join(__dirname, 'fixtures/albums.csv'));
+
+    expect(res.status).toBe(200);
+    expect(res.body.inserted).toBe(2);
+    expect(res.body.skipped).toBe(1);
+    expect(docClient.send).toHaveBeenCalledTimes(2);
+  });
+});

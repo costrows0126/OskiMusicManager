@@ -109,8 +109,14 @@ async function insertRows(rows) {
 // POST /api/import — JSON array or CSV multipart file
 router.post('/import', upload.single('file'), async (req, res) => {
   if (req.file) {
-    // CSV path — implemented in Task 7
-    return res.status(400).json({ error: 'CSV import not yet implemented' });
+    let rows;
+    try {
+      rows = await parseCSV(req.file.buffer);
+    } catch (err) {
+      return res.status(400).json({ error: 'Failed to parse CSV' });
+    }
+    const result = await insertRows(rows);
+    return res.json(result);
   }
 
   if (!Array.isArray(req.body)) {
@@ -120,5 +126,18 @@ router.post('/import', upload.single('file'), async (req, res) => {
   const result = await insertRows(req.body);
   res.json(result);
 });
+
+function parseCSV(buffer) {
+  return new Promise((resolve, reject) => {
+    const results = [];
+    const readable = new Readable();
+    readable.push(buffer);
+    readable.push(null);
+    readable.pipe(csvParser())
+      .on('data', row => results.push(row))
+      .on('end', () => resolve(results))
+      .on('error', reject);
+  });
+}
 
 module.exports = router;

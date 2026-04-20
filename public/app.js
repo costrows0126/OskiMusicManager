@@ -119,3 +119,88 @@ function escHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+
+// ── Query Collection: load & render ──────────────────────────────────────────
+async function loadAlbums() {
+  try {
+    const res = await fetch('/api/albums');
+    allAlbums = await res.json();
+    applyFilterAndRender();
+  } catch {
+    document.getElementById('album-tbody').innerHTML =
+      '<tr><td colspan="6" class="text-center text-red-500 py-4">Failed to load albums</td></tr>';
+  }
+}
+
+function applyFilterAndRender() {
+  const q = document.getElementById('search').value.toLowerCase();
+  filteredAlbums = allAlbums.filter(a => {
+    const tracks = (a.Tracks || []).join(' ').toLowerCase();
+    return (
+      (a.Artist || '').toLowerCase().includes(q) ||
+      (a.Album_Title || '').toLowerCase().includes(q) ||
+      String(a.Year).includes(q) ||
+      String(a.Rating).includes(q) ||
+      tracks.includes(q)
+    );
+  });
+
+  if (sortColumn) {
+    filteredAlbums.sort((a, b) => {
+      const av = a[sortColumn] ?? '';
+      const bv = b[sortColumn] ?? '';
+      if (av < bv) return sortDir === 'asc' ? -1 : 1;
+      if (av > bv) return sortDir === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }
+
+  currentPage = 1;
+  renderPage();
+}
+
+function renderPage() {
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = filteredAlbums.slice(start, start + PAGE_SIZE);
+  const tbody = document.getElementById('album-tbody');
+
+  if (pageItems.length === 0) {
+    tbody.innerHTML =
+      '<tr><td colspan="6" class="text-center text-gray-400 py-6">No albums found</td></tr>';
+  } else {
+    tbody.innerHTML = pageItems.map(a => `
+      <tr class="border-t border-gray-100 hover:bg-gray-50">
+        <td class="px-3 py-2">
+          <input type="checkbox" data-id="${escHtml(a.Album_ID)}" class="album-check" />
+        </td>
+        <td class="px-3 py-2">${escHtml(a.Artist)}</td>
+        <td class="px-3 py-2">${escHtml(a.Album_Title)}</td>
+        <td class="px-3 py-2">${escHtml(String(a.Year))}</td>
+        <td class="px-3 py-2">${escHtml(String(a.Rating))}</td>
+        <td class="px-3 py-2 text-xs text-gray-500">${escHtml((a.Tracks || []).join(' | '))}</td>
+      </tr>
+    `).join('');
+  }
+
+  renderPagination();
+}
+
+function renderPagination() {
+  const total = filteredAlbums.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  document.getElementById('pagination').innerHTML = `
+    <span>${total} album(s) — Page ${currentPage} of ${totalPages}</span>
+    <div class="flex gap-2">
+      <button onclick="changePage(-1)" ${currentPage <= 1 ? 'disabled' : ''}
+        class="px-3 py-1 rounded border border-gray-300 disabled:opacity-40 hover:bg-gray-100">Prev</button>
+      <button onclick="changePage(1)" ${currentPage >= totalPages ? 'disabled' : ''}
+        class="px-3 py-1 rounded border border-gray-300 disabled:opacity-40 hover:bg-gray-100">Next</button>
+    </div>
+  `;
+}
+
+function changePage(delta) {
+  const totalPages = Math.ceil(filteredAlbums.length / PAGE_SIZE);
+  currentPage = Math.min(Math.max(1, currentPage + delta), totalPages);
+  renderPage();
+}

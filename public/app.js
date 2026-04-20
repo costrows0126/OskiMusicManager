@@ -231,3 +231,61 @@ function onSearch() {
 function toggleCheckAll(checkbox) {
   document.querySelectorAll('.album-check').forEach(cb => { cb.checked = checkbox.checked; });
 }
+
+// ── Export ────────────────────────────────────────────────────────────────────
+function getCheckedAlbums() {
+  const checkedIds = new Set(
+    [...document.querySelectorAll('.album-check:checked')].map(cb => cb.dataset.id)
+  );
+  return filteredAlbums.filter(a => checkedIds.has(a.Album_ID));
+}
+
+function exportSelection() {
+  const selected = getCheckedAlbums();
+  if (!selected.length) { alert('No albums selected'); return; }
+  downloadAlbums(selected);
+}
+
+function exportAll() {
+  if (!filteredAlbums.length) { alert('No albums to export'); return; }
+  downloadAlbums(filteredAlbums);
+}
+
+function downloadAlbums(albums) {
+  const format = document.getElementById('export-format').value;
+  let content, type, ext;
+
+  if (format === 'json') {
+    content = JSON.stringify(albums, null, 2);
+    type = 'application/json';
+    ext = 'json';
+  } else {
+    const header = 'Artist,Album_Title,Year,Rating,Tracks';
+    const rows = albums.map(a => [
+      csvCell(a.Artist),
+      csvCell(a.Album_Title),
+      csvCell(String(a.Year)),
+      csvCell(String(a.Rating)),
+      csvCell((a.Tracks || []).join('|'))
+    ].join(','));
+    content = [header, ...rows].join('\n');
+    type = 'text/csv';
+    ext = 'csv';
+  }
+
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `oski-music-export.${ext}`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(value) {
+  const str = String(value ?? '');
+  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}

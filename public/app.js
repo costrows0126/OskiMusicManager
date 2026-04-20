@@ -204,3 +204,30 @@ function changePage(delta) {
   currentPage = Math.min(Math.max(1, currentPage + delta), totalPages);
   renderPage();
 }
+
+// ── Sort ──────────────────────────────────────────────────────────────────────
+function sortBy(col) {
+  if (sortColumn === col) {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortColumn = col;
+    sortDir = 'asc';
+  }
+  updateSortIndicators();
+  applyFilterAndRender();
+}
+
+function updateSortIndicators() {
+  ['Artist', 'Album_Title', 'Year', 'Rating'].forEach(col => {
+    const el = document.getElementById(`sort-${col}`);
+    if (el) el.textContent = sortColumn === col ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '';
+  });
+}
+
+function onSearch() {
+  applyFilterAndRender();
+}
+
+function toggleCheckAll(checkbox) {
+  document.querySelectorAll('.album-check').forEach(cb => { cb.checked = checkbox.checked; });
+}

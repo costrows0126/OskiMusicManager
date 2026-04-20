@@ -123,4 +123,28 @@ describe('POST /api/albums', () => {
     const res = await request(app).post('/api/albums').send(valid);
     expect(res.status).toBe(500);
   });
+
+  it('returns 400 when Rating is below 0', async () => {
+    const res = await request(app).post('/api/albums').send({ ...valid, Rating: -1 });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/rating/i);
+  });
+
+  it('accepts Year at lower boundary (1000)', async () => {
+    docClient.send.mockResolvedValue({});
+    const res = await request(app).post('/api/albums').send({ ...valid, Year: 1000 });
+    expect(res.status).toBe(201);
+  });
+
+  it('accepts Year at upper boundary (9999)', async () => {
+    docClient.send.mockResolvedValue({});
+    const res = await request(app).post('/api/albums').send({ ...valid, Year: 9999 });
+    expect(res.status).toBe(201);
+  });
+
+  it('returns 400 when Tracks is not an array', async () => {
+    const res = await request(app).post('/api/albums').send({ ...valid, Tracks: 'not-an-array' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/tracks/i);
+  });
 });
